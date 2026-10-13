@@ -1,0 +1,36 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Frontend
+node_modules/
+dist/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+worldcover_download_log.txt
+
+# Satellite imagery and generated geospatial data
+data/satellite/
+data/processed/
+data/training/
+data/outputs/
+
+# Geospatial raster and image outputs
+*.tif
+*.tiff
+*.jp2
+*.SAFE/
