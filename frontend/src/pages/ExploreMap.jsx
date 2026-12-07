@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import UrbanMap from "../components/UrbanMap";
 
-const API_BASE = "http://127.0.0.1:8000";
+
 
 export default function ExploreMap() {
   const [stats, setStats] = useState(null);

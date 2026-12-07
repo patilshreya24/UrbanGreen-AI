@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 const API_BASE = "http://127.0.0.1:8000";
 
@@ -13,6 +13,7 @@ function UrbanHeat() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mapVersion, setMapVersion] = useState(0);
 
   const analyseCity = async (e) => {
     e.preventDefault();
@@ -42,6 +43,7 @@ function UrbanHeat() {
       }
 
       setResult(data);
+      setMapVersion(Date.now());
 
     } catch (err) {
       setError(err.message);
@@ -51,9 +53,9 @@ function UrbanHeat() {
     }
   };
 
-  const temperatureMap = result?.temperature_map_url
-    ? `${API_BASE}${result.temperature_map_url}?t=${Date.now()}`
-    : null;
+ const temperatureMap = result?.temperature_map_url
+  ? `${API_BASE}${result.temperature_map_url}?t=${mapVersion}`
+  : null;
 
   return (
     <div className="urban-heat-page">

@@ -10,6 +10,7 @@ export default function FloodSusceptibility() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [mapVersion, setMapVersion] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,6 +31,7 @@ export default function FloodSusceptibility() {
         const result = await response.json();
 
         setData(result);
+        setMapVersion(Date.now());
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(
@@ -222,7 +224,7 @@ export default function FloodSusceptibility() {
               background: "#f5f5f5",
             }}>
               <img
-                src={`${MAP_URL}?t=${Date.now()}`}
+                src={`${MAP_URL}?t=${mapVersion}`}
                 alt="Flood susceptibility map of Yelahanka"
                 style={{
                   display: "block",

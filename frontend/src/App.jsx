@@ -9,7 +9,7 @@ import ChangeAnalysis from "./pages/ChangeAnalysis";
 import UrbanHeat from "./pages/UrbanHeat";
 import FloodSusceptibility from "./pages/FloodSusceptibility";
 
-const API_URL = "http://127.0.0.1:8000/api/v1/landcover/stats";
+
 
 const planningInsights = [
   {
@@ -45,50 +45,7 @@ const navigation = [
   { name: "Flood Susceptibility", icon: "≋" },
 ];
 
-function ComingSoonPage({ title, description, features }) {
-  return (
-    <div className="analysis-page">
-      <section className="section-heading">
-        <div>
-          <div className="eyebrow">URBANGREEN AI</div>
-          <h2>{title}</h2>
-          <p>{description}</p>
-        </div>
 
-        <span className="pending-badge">
-          <span className="status-dot" />
-          In development
-        </span>
-      </section>
-
-      <section className="analysis-panel">
-        <h2>Planned capabilities</h2>
-
-        <div className="insight-list">
-          {features.map((feature, index) => (
-            <div className="insight-item" key={feature}>
-              <span className="insight-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-
-              <div>
-                <h3>{feature}</h3>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="notice">
-          <span>ⓘ</span>
-          <p>
-            This section is under development. Only analyses supported
-            by available data will be presented as completed results.
-          </p>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 function App() {
   const [location, setLocation] = useState(() => {
@@ -102,18 +59,19 @@ function App() {
         analysis.city_name ||
         analysis.display_name ||
         analysis.study_area ||
-        "Enter a city"
+        ""
       );
     }
   } catch (error) {
     console.error("Unable to load saved location:", error);
   }
 
-  return "Enter a city";
+  return "";
 });
   const [landCoverData, setLandCoverData] = useState(null);
-  const [apiError, setApiError] = useState("");
+  const [apiError] = useState("");
   const [activePage, setActivePage] = useState("Overview");
+  const [autoAnalyse, setAutoAnalyse] = useState(false);
   const [showNotice, setShowNotice] = useState(true);
 
   // Fetch land-cover statistics from FastAPI.
@@ -161,7 +119,13 @@ useEffect(() => {
         return <ExploreMap />;
 
       case "Green spaces":
-  return <GreenSpaces initialCity={location} />;
+  return (
+    <GreenSpaces
+      initialCity={location}
+      autoAnalyse={autoAnalyse}
+      onAutoAnalyseStart={() => setAutoAnalyse(false)}
+    />
+  );
 
       case "Planning insights":
   return <PlanningInsights />;
@@ -263,7 +227,7 @@ useEffect(() => {
       console.error("Could not read saved analysis:", error);
     }
   }
-
+  setAutoAnalyse(true);
   setActivePage("Green spaces");
 }}
 >

@@ -49,7 +49,7 @@ function MapUpdater({ center, bounds }) {
 
 export default function UrbanMap() {
   const [analysis, setAnalysis] = useState(null);
-  const [selectedPoint, setSelectedPoint] = useState(null);
+  
   const [selection, setSelection] = useState(null);
   const [showPrediction, setShowPrediction] = useState(true);
 
@@ -62,7 +62,7 @@ export default function UrbanMap() {
 
         if (!saved) {
           setAnalysis(null);
-          setSelectedPoint(null);
+          setSelection(null);
           return;
         }
 
@@ -70,10 +70,7 @@ export default function UrbanMap() {
 
         setAnalysis(data);
 
-        setSelectedPoint({
-          lat: Number(data.latitude),
-          lng: Number(data.longitude),
-        });
+        
 
         setSelection(null);
       } catch (error) {
@@ -225,14 +222,9 @@ export default function UrbanMap() {
 
         <MapClickHandler
           onSelect={(point) => {
-            setSelectedPoint({
-              lat: point.lat,
-              lng: point.lng,
-            });
-
             setSelection({
-              lat: point.lat,
-              lng: point.lng,
+             lat: point.lat,
+             lng: point.lng,
             });
           }}
         />

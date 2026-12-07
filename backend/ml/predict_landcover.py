@@ -21,7 +21,7 @@ MODEL_FILE = (
 )
 
 DEVICE = torch.device("cpu")
-
+_MODEL_CACHE = None
 CLASS_NAMES = {
     0: "Ignored",
     1: "Vegetation",
@@ -38,8 +38,43 @@ COLORS = [
     "#d8b365",
 ]
 
+def load_prediction_model():
+    global _MODEL_CACHE
 
-def main():
+    if _MODEL_CACHE is not None:
+        return _MODEL_CACHE
+
+    if not MODEL_FILE.exists():
+        raise FileNotFoundError(
+            f"Model checkpoint not found: {MODEL_FILE}"
+        )
+
+    checkpoint = torch.load(
+        MODEL_FILE,
+        map_location=DEVICE,
+        weights_only=True,
+    )
+
+    if checkpoint["input_channels"] != 4:
+        raise ValueError("Model must accept four input channels.")
+
+    model = UNet(
+        in_channels=checkpoint["input_channels"],
+        num_classes=checkpoint["num_classes"],
+        base=checkpoint["base_channels"],
+    ).to(DEVICE)
+
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.eval()
+
+    _MODEL_CACHE = model
+
+    print(f"Loaded model: {MODEL_FILE.name}")
+
+    return _MODEL_CACHE
+
+def main(input_path=None, output_dir=None):
+  if input_path is None:
     parser = argparse.ArgumentParser(
         description="Predict land cover from four-band satellite imagery."
     )
@@ -57,6 +92,11 @@ def main():
     )
 
     args = parser.parse_args()
+  else:
+    args = argparse.Namespace(
+        input=str(input_path),
+        output_dir=output_dir,
+    )
 
     input_path = Path(args.input).resolve()
 
@@ -108,25 +148,9 @@ def main():
     # 2. LOAD TRAINED MODEL
     # --------------------------------------------------
 
-    checkpoint = torch.load(
-        MODEL_FILE,
-        map_location=DEVICE,
-        weights_only=True,
-    )
+    model = load_prediction_model()
 
-    if checkpoint["input_channels"] != 4:
-        raise ValueError("Model must accept four input channels.")
-
-    model = UNet(
-        in_channels=checkpoint["input_channels"],
-        num_classes=checkpoint["num_classes"],
-        base=checkpoint["base_channels"],
-    ).to(DEVICE)
-
-    model.load_state_dict(checkpoint["model_state_dict"])
-    model.eval()
-
-    print(f"Loaded model: {MODEL_FILE.name}")
+   
 
     # --------------------------------------------------
     # 3. PREDICT LAND COVER

@@ -3,38 +3,31 @@ import { useEffect, useState } from "react";
 export default function PlanningInsights() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  
 
-  useEffect(() => {
+useEffect(() => {
   try {
     const saved = localStorage.getItem(
       "urbangreen_latest_analysis"
     );
 
     if (!saved) {
-      setError(
-        "No location analysis found. Please analyse a city in Green Spaces first."
-      );
       return;
     }
 
     const data = JSON.parse(saved);
 
-    if (!data.land_cover) {
-      setError(
-        "Land-cover statistics are not available for this analysis yet."
-      );
-      return;
+    if (data.land_cover) {
+      setStats(data);
     }
-
-    setStats(data);
-    setError("");
-  } catch {
-    setError("Unable to load the saved location analysis.");
   } finally {
     setLoading(false);
   }
 }, []);
+
+const error = !loading && !stats
+  ? "No valid location analysis found. Please analyse a city in Green Spaces first."
+  : "";
 
   const vegetation = stats?.land_cover?.vegetation;
 const builtUp = stats?.land_cover?.built_up;

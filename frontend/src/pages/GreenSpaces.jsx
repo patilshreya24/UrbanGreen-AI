@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const API_BASE = "http://127.0.0.1:8000";
 
-export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
+export default function GreenSpaces({
+  initialCity,
+  onAnalysisComplete,
+  autoAnalyse,
+  onAutoAnalyseStart,
+}) {
   const [city, setCity] = useState(initialCity || "Mysuru");
+  const autoAnalysisStarted = useRef(false);
   const [analysis, setAnalysis] = useState(null);
   const [accessibility, setAccessibility] = useState(null);
 
@@ -13,10 +19,10 @@ export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
   const [loading, setLoading] = useState(false);
   const [accessibilityLoading, setAccessibilityLoading] = useState(false);
 
-  async function analyseCity(event) {
-    event.preventDefault();
+  const analyseCity = useCallback(async (event, cityToAnalyse = city) => {
+    event?.preventDefault();
 
-    const cityName = city.trim();
+    const cityName = cityToAnalyse.trim();
 
     if (cityName.length < 2) {
       setError("Please enter a valid city name.");
@@ -146,7 +152,15 @@ export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
     } finally {
       setLoading(false);
     }
-  }
+    
+  }, [city, onAnalysisComplete]);
+useEffect(() => {
+  if (!autoAnalyse || autoAnalysisStarted.current) return;
+
+  autoAnalysisStarted.current = true;
+  onAutoAnalyseStart?.();
+  analyseCity(undefined, initialCity || city);
+}, [autoAnalyse, initialCity, onAutoAnalyseStart, city, analyseCity]);
 
   const outputLocation = analysis?.study_area;
 

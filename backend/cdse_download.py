@@ -365,6 +365,22 @@ async def download_product_bands(
             exist_ok=True,
         )
 
+        # Return immediately if all requested bands are already downloaded.
+        existing_bands = list(output_dir.glob("*.jp2"))
+
+        all_bands_cached = all(
+           any(
+             band_file.name.endswith(f"_{band}_10m.jp2")
+             and band_file.stat().st_size > 0
+             for band_file in existing_bands
+           )
+           for band in requested_bands
+        )
+
+        if all_bands_cached:
+          print("All requested satellite bands are already cached.")
+          return output_dir
+        
         print(f"Location: {location}")
         print(f"Product: {product_name}")
         print(f"OData UUID: {odata_id}")

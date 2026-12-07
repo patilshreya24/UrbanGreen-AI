@@ -34,3 +34,6 @@ data/outputs/
 *.tiff
 *.jp2
 *.SAFE/
+
+# Cache files
+cache/

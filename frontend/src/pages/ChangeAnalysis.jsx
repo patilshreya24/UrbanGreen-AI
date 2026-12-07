@@ -47,7 +47,7 @@ export default function ChangeAnalysis() {
 
         setAnalysis(data);
         setError("");
-      } catch (err) {
+      } catch {
         setAnalysis(null);
         setError("Unable to read the saved analysis.");
       }

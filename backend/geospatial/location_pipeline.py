@@ -16,7 +16,7 @@ from matplotlib.patches import Patch
 from rasterio.warp import reproject, Resampling
 from backend.geospatial.satellite_catalog import search_sentinel2
 from backend.cdse_download import download_product_bands
-
+from backend.ml.predict_landcover import main as predict_landcover
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -104,14 +104,7 @@ async def analyse_location(
       product_dir.name,
     ]
 
-    crop_result = await asyncio.to_thread(
-        subprocess.run,
-        crop_command,
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+   
 
     # Find the cropped image generated for this product.
     processed_dir = (
@@ -125,6 +118,19 @@ async def analyse_location(
     )
 
     image_path = processed_dir / f"{location.lower()}_4band_10m.tif"
+    crop_log = "Using cached cropped image."
+    if image_path.exists() and image_path.stat().st_size > 0:
+      print(f"Using cached cropped image: {image_path}")
+    else:
+      crop_result = await asyncio.to_thread(
+        subprocess.run,
+        crop_command,
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+      )
+      crop_log = crop_result.stdout
 
     if not image_path.exists():
         raise FileNotFoundError(
@@ -148,22 +154,15 @@ async def analyse_location(
     )
 
     # 6. Predict land cover.
-    prediction_result = await asyncio.to_thread(
-        subprocess.run,
-        [
-            sys.executable,
-            "-m",
-            "backend.ml.predict_landcover",
-            "--input",
-            str(image_path),
-        ],
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
+    await asyncio.to_thread(
+     predict_landcover,
+     input_path=str(image_path),
+     output_dir=str(processed_dir),
     )
 
-       # 7. Read NDVI and land-cover rasters to calculate statistics.
+    prediction_log = "Land-cover prediction completed."
+
+    # 7. Read NDVI and land-cover rasters to calculate statistics.
     ndvi_path = processed_dir / f"{location.lower()}_ndvi.tif"
     landcover_path = processed_dir / "landcover_prediction.tif"
 
@@ -267,9 +266,9 @@ async def analyse_location(
             "landcover_raster": str(landcover_path),
         },
         "processing_logs": {
-            "cropping": crop_result.stdout,
+            "cropping": crop_log,
             "ndvi": ndvi_result.stdout,
-            "landcover": prediction_result.stdout,
+            "landcover": prediction_log,
         },
     }
 
