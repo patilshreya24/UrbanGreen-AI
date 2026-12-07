@@ -6,6 +6,8 @@ import ExploreMap from "./pages/ExploreMap";
 import GreenSpaces from "./pages/GreenSpaces";
 import PlanningInsights from "./pages/PlanningInsights";
 import ChangeAnalysis from "./pages/ChangeAnalysis";
+import UrbanHeat from "./pages/UrbanHeat";
+import FloodSusceptibility from "./pages/FloodSusceptibility";
 
 const API_URL = "http://127.0.0.1:8000/api/v1/landcover/stats";
 
@@ -39,6 +41,8 @@ const navigation = [
   { name: "Planning insights", icon: "⌘" },
   { name: "Explore map", icon: "⌖" },
   { name: "Change analysis", icon: "↗" },
+  { name: "Urban Heat", icon: "☀" },
+  { name: "Flood Susceptibility", icon: "≋" },
 ];
 
 function ComingSoonPage({ title, description, features }) {
@@ -157,18 +161,19 @@ useEffect(() => {
         return <ExploreMap />;
 
       case "Green spaces":
-        return (
-  <GreenSpaces
-    initialCity={location}
-    onAnalysisComplete={() => setActivePage("Planning insights")}
-  />
-);
+  return <GreenSpaces initialCity={location} />;
 
       case "Planning insights":
   return <PlanningInsights />;
 
       case "Change analysis":
   return <ChangeAnalysis />;
+
+      case "Urban Heat":
+  return <UrbanHeat />;
+
+      case "Flood Susceptibility":
+  return <FloodSusceptibility />;
 
       case "Overview":
       default:

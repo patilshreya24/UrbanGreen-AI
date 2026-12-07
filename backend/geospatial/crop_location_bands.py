@@ -24,7 +24,13 @@ BANDS = {
 }
 
 
-def crop_location(location, latitude, longitude, radius_km):
+def crop_location(
+    location,
+    latitude,
+    longitude,
+    radius_km,
+    product_name=None,
+):
 
     location_dir = LOCATIONS_DIR / location
 
@@ -43,10 +49,18 @@ def crop_location(location, latitude, longitude, radius_km):
             f"No downloaded product found for {location}"
         )
 
-    product_dir = max(
-        product_dirs,
-        key=lambda path: path.stat().st_mtime
-    )
+    if product_name:
+       product_dir = location_dir / product_name
+
+       if not product_dir.exists() or not product_dir.is_dir():
+          raise FileNotFoundError(
+            f"Requested product folder not found: {product_dir}"
+          )
+    else:
+       product_dir = max(
+          product_dirs,
+          key=lambda path: path.stat().st_mtime
+       )
 
     band_paths = {}
 
@@ -170,6 +184,7 @@ def main():
     parser.add_argument("--latitude", type=float, required=True)
     parser.add_argument("--longitude", type=float, required=True)
     parser.add_argument("--radius-km", type=float, default=2)
+    parser.add_argument("--product-name", type=str, default=None)
 
     args = parser.parse_args()
 
@@ -183,11 +198,12 @@ def main():
         parser.error("Radius must be greater than zero.")
 
     crop_location(
-        args.location,
-        args.latitude,
-        args.longitude,
-        args.radius_km
-    )
+     args.location,
+     args.latitude,
+     args.longitude,
+     args.radius_km,
+     args.product_name,
+)
 
 
 if __name__ == "__main__":

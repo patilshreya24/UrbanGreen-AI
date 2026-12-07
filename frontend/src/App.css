@@ -1471,3 +1471,421 @@ button:disabled {
   color: #758276;
   font-size: 12px;
 }
+
+.heat-map-image {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  max-height: 480px;
+  height: auto;
+  object-fit: contain;
+  margin: 20px auto;
+  border-radius: 10px;
+}
+
+/* ===== URBAN HEAT DASHBOARD DESIGN ===== */
+
+.urban-heat-page {
+  max-width: 1200px;
+  margin: auto;
+  padding: 35px 40px;
+  color: #203b32;
+  box-sizing: border-box;
+}
+
+.urban-heat-page .page-header {
+  margin-bottom: 30px;
+}
+
+.urban-heat-page .page-header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.urban-heat-page .page-header p {
+  color: #718078;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* Configuration card */
+
+.urban-heat-page > .heat-card:first-of-type {
+  background: #ffffff;
+  border: 1px solid #e3ebe5;
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 18px rgba(35, 70, 50, 0.05);
+}
+
+.urban-heat-page > .heat-card:first-of-type h2 {
+  font-size: 21px;
+  margin-bottom: 24px;
+}
+
+/* Input form */
+
+.urban-heat-page form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.urban-heat-page form label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #40584c;
+  margin-bottom: 8px;
+}
+
+.urban-heat-page form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #dce5de;
+  border-radius: 8px;
+  background: #fbfdfb;
+  font-size: 14px;
+}
+
+.urban-heat-page form input:focus {
+  outline: none;
+  border-color: #5b9272;
+  box-shadow: 0 0 0 3px rgba(91, 146, 114, 0.12);
+}
+
+.urban-heat-page form button {
+  grid-column: 1 / -1;
+  padding: 14px;
+  background: #286344;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.urban-heat-page form button:hover {
+  background: #1d4d34;
+}
+
+.urban-heat-page form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Temperature statistics */
+
+.urban-heat-page .heat-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.urban-heat-page .heat-stats .heat-card {
+  background: white;
+  border: 1px solid #e5ece6;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(35, 70, 50, 0.04);
+}
+
+.urban-heat-page .heat-stats h3 {
+  font-size: 14px;
+  color: #718078;
+  font-weight: 500;
+}
+
+.urban-heat-page .heat-stats h2 {
+  font-size: 26px;
+  color: #286344;
+  margin-top: 12px;
+}
+
+/* Map and information cards */
+
+.urban-heat-page .heat-map-container {
+  background: white;
+  border: 1px solid #e5ece6;
+  border-radius: 16px;
+  padding: 26px;
+  margin-top: 30px;
+}
+
+.urban-heat-page .heat-map-container h2,
+.urban-heat-page .heat-info h2 {
+  font-size: 21px;
+  margin-bottom: 15px;
+}
+
+.urban-heat-page .heat-map-container p {
+  color: #718078;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.urban-heat-page .heat-info {
+  background: #edf4ee;
+  border-radius: 14px;
+  padding: 25px;
+  margin-top: 25px;
+  line-height: 1.8;
+}
+
+/* Mobile layout */
+
+@media (max-width: 768px) {
+  .urban-heat-page {
+    padding: 22px;
+  }
+
+  .urban-heat-page .heat-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .urban-heat-page form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .urban-heat-page .heat-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== URBAN HEAT PAGE ===== */
+
+.urban-heat-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 45px 50px;
+}
+
+.urban-heat-page .page-header {
+  margin-bottom: 32px;
+}
+
+.urban-heat-page .page-header h1 {
+  font-size: 32px;
+  color: #173d2d;
+  margin-bottom: 12px;
+}
+
+.urban-heat-page .page-header p {
+  color: #718078;
+  line-height: 1.7;
+}
+
+/* Configuration card */
+
+.urban-heat-page > .heat-card {
+  background: #ffffff;
+  padding: 28px;
+  border: 1px solid #e1eae3;
+  border-radius: 16px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 15px rgba(30, 70, 45, 0.04);
+}
+
+.urban-heat-page .heat-card h2 {
+  color: #173d2d;
+  margin-bottom: 24px;
+}
+
+.urban-heat-page form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.urban-heat-page form label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 8px;
+  color: #43574b;
+}
+
+.urban-heat-page form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid #dce6de;
+  border-radius: 9px;
+  background: #fbfdfb;
+  font-size: 14px;
+}
+
+.urban-heat-page form input:focus {
+  outline: none;
+  border-color: #28734e;
+  box-shadow: 0 0 0 3px rgba(40, 115, 78, 0.1);
+}
+
+.urban-heat-page form button {
+  grid-column: 1 / -1;
+  padding: 15px;
+  background: #286747;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.urban-heat-page form button:hover {
+  background: #194d34;
+  transform: translateY(-1px);
+}
+
+.urban-heat-page form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Temperature statistics */
+
+.urban-heat-page .heat-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.urban-heat-page .heat-stats .heat-card {
+  background: #ffffff;
+  padding: 24px 20px;
+  border: 1px solid #e1eae3;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(30, 70, 45, 0.04);
+  margin: 0;
+}
+
+.urban-heat-page .heat-stats h3 {
+  color: #718078;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.urban-heat-page .heat-stats h2 {
+  color: #286747;
+  font-size: 25px;
+  margin-top: 12px;
+}
+
+/* Temperature map */
+
+.urban-heat-page .heat-map-container {
+  background: #ffffff;
+  padding: 30px;
+  margin: 30px 0;
+  border: 1px solid #e1eae3;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(30, 70, 45, 0.04);
+}
+
+.urban-heat-page .heat-map-container h2 {
+  color: #173d2d;
+  margin-bottom: 15px;
+}
+
+.urban-heat-page .heat-map-container p {
+  color: #718078;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.urban-heat-page .heat-map-image {
+  display: block;
+  width: 100%;
+  max-width: 850px;
+  max-height: none;
+  height: auto;
+  object-fit: contain;
+  margin: 25px auto 0;
+  border-radius: 10px;
+}
+
+/* Temperature explanation */
+
+.urban-heat-page .heat-info {
+  background: #edf5ee;
+  padding: 28px 32px;
+  margin: 28px 0;
+  border-left: 5px solid #286747;
+  border-radius: 12px;
+}
+
+.urban-heat-page .heat-info h2 {
+  color: #173d2d;
+  margin-bottom: 16px;
+}
+
+.urban-heat-page .heat-info p {
+  color: #53665a;
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 768px) {
+  .urban-heat-page {
+    padding: 25px 18px;
+  }
+
+  .urban-heat-page .heat-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .urban-heat-page form {
+    grid-template-columns: 1fr;
+  }
+
+  .urban-heat-page form button {
+    grid-column: 1;
+  }
+
+  .urban-heat-page .heat-map-container {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 450px) {
+  .urban-heat-page .heat-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.temperature-legend {
+  max-width: 600px;
+  margin: 10px auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.temperature-gradient {
+  flex: 1;
+  height: 12px;
+  border-radius: 20px;
+  background: linear-gradient(
+    to right,
+    #180b38,
+    #7b1fa2,
+    #d84343,
+    #ff9800,
+    #fff176
+  );
+}

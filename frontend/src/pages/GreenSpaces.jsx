@@ -5,9 +5,13 @@ const API_BASE = "http://127.0.0.1:8000";
 export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
   const [city, setCity] = useState(initialCity || "Mysuru");
   const [analysis, setAnalysis] = useState(null);
+  const [accessibility, setAccessibility] = useState(null);
+
   const [error, setError] = useState("");
+  const [accessibilityError, setAccessibilityError] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
+  const [accessibilityLoading, setAccessibilityLoading] = useState(false);
 
   async function analyseCity(event) {
     event.preventDefault();
@@ -21,8 +25,10 @@ export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
 
     setLoading(true);
     setError("");
+    setAccessibilityError("");
     setStatus("Finding the city's coordinates...");
     setAnalysis(null);
+    setAccessibility(null);
 
     try {
       // 1. Find city coordinates.
@@ -42,7 +48,7 @@ export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
         `Found ${geocodeData.display_name}. Searching for satellite imagery...`
       );
 
-      // 2. Start the satellite-analysis pipeline.
+      // 2. Run satellite analysis.
       const params = new URLSearchParams({
         location: cityName,
         latitude: geocodeData.latitude,
@@ -70,33 +76,73 @@ export default function GreenSpaces({ initialCity, onAnalysisComplete }) {
         );
       }
 
-      // 3. Save results for display.
+      // 3. Save satellite results.
       const completedAnalysis = {
-  ...analysisData,
-  display_name: geocodeData.display_name,
-  city_name: cityName,
-  latitude: geocodeData.latitude,
-  longitude: geocodeData.longitude,
-  ndvi: analysisData.ndvi ?? null,
-  land_cover: analysisData.land_cover ?? null,
-};
+        ...analysisData,
+        display_name: geocodeData.display_name,
+        city_name: cityName,
+        latitude: geocodeData.latitude,
+        longitude: geocodeData.longitude,
+        ndvi: analysisData.ndvi ?? null,
+        land_cover: analysisData.land_cover ?? null,
+      };
 
-setAnalysis(completedAnalysis);
+      setAnalysis(completedAnalysis);
 
-localStorage.setItem(
-  "urbangreen_latest_analysis",
-  JSON.stringify(completedAnalysis)
-);
 
-onAnalysisComplete?.();
+
+      localStorage.setItem(
+        "urbangreen_latest_analysis",
+        JSON.stringify(completedAnalysis)
+      );
+
+      onAnalysisComplete?.();
+
+      // 4. Run green-space accessibility analysis.
+      setAccessibilityLoading(true);
+      setStatus("Calculating green-space accessibility...");
+
+      try {
+        const accessibilityParams = new URLSearchParams({
+          city_name: cityName,
+          latitude: geocodeData.latitude,
+          longitude: geocodeData.longitude,
+          distance: "3000",
+        });
+
+        const accessibilityResponse = await fetch(
+          `${API_BASE}/api/v1/green-accessibility?${accessibilityParams.toString()}`
+        );
+
+        const accessibilityData = await accessibilityResponse.json();
+
+        if (!accessibilityResponse.ok) {
+          throw new Error(
+            accessibilityData.detail ||
+              "Green accessibility analysis failed."
+          );
+        }
+
+        setAccessibility(accessibilityData);
+
+      } catch (accessibilityErr) {
+        setAccessibilityError(
+          accessibilityErr.message ||
+            "Unable to calculate green accessibility."
+        );
+      } finally {
+        setAccessibilityLoading(false);
+      }
 
       setStatus("Analysis completed successfully.");
+
     } catch (err) {
       setError(
         err.message ||
           "Something went wrong while analysing this location."
       );
       setStatus("");
+
     } finally {
       setLoading(false);
     }
@@ -120,12 +166,39 @@ onAnalysisComplete?.();
       )}`
     : "";
 
+  const accessibilityStats = accessibility?.statistics;
+
+  const accessibilityClasses = accessibilityStats
+    ? [
+        {
+          label: "High accessibility",
+          data: accessibilityStats.high_accessibility,
+          color: "#239b56",
+        },
+        {
+          label: "Moderate accessibility",
+          data: accessibilityStats.moderate_accessibility,
+          color: "#e6a23c",
+        },
+        {
+          label: "Low accessibility",
+          data: accessibilityStats.low_accessibility,
+          color: "#d9534f",
+        },
+      ]
+    : [];
+
   return (
     <div className="analysis-page">
+
+      {/* PAGE HEADER */}
+
       <section className="section-heading">
         <div>
           <div className="eyebrow">VEGETATION INTELLIGENCE</div>
+
           <h2>Understand your city's green cover</h2>
+
           <p>
             Explore vegetation and predicted land cover using
             Sentinel-2 satellite imagery.
@@ -137,6 +210,8 @@ onAnalysisComplete?.();
           Preliminary analysis
         </span>
       </section>
+
+      {/* CITY INPUT */}
 
       <section className="analysis-panel">
         <h2>Analyse a city</h2>
@@ -157,7 +232,7 @@ onAnalysisComplete?.();
               type="text"
               value={city}
               onChange={(event) => setCity(event.target.value)}
-              placeholder="Enter a city, e.g. London"
+              placeholder="Enter a city"
               required
               minLength={2}
               maxLength={100}
@@ -195,7 +270,7 @@ onAnalysisComplete?.();
 
         {loading && (
           <p>
-            Please keep this page open while satellite imagery is processed.
+            Please keep this page open while the analysis is running.
           </p>
         )}
 
@@ -209,6 +284,8 @@ onAnalysisComplete?.();
           </div>
         )}
       </section>
+
+      {/* SATELLITE ANALYSIS */}
 
       {analysis && (
         <>
@@ -246,6 +323,7 @@ onAnalysisComplete?.();
 
           <section className="analysis-panel">
             <div className="eyebrow">SATELLITE VEGETATION INDEX</div>
+
             <h2>NDVI map</h2>
 
             <p>
@@ -264,14 +342,13 @@ onAnalysisComplete?.();
             </div>
 
             {analysis.outputs && (
-              <p>
-                NDVI raster generated successfully.
-              </p>
+              <p>NDVI raster generated successfully.</p>
             )}
           </section>
 
           <section className="analysis-panel">
             <div className="eyebrow">DEEP LEARNING CLASSIFICATION</div>
+
             <h2>Predicted land cover</h2>
 
             <p>
@@ -302,14 +379,199 @@ onAnalysisComplete?.();
               Satellite product: {analysis.satellite_product}
             </p>
 
-            <p>
-              Model: Four-band U-Net
-            </p>
+            <p>Model: Four-band U-Net</p>
 
             <p>
               NDVI and land-cover results are preliminary. The model
               was trained using Yelahanka data and has not been
               independently validated for every region.
+            </p>
+          </section>
+        </>
+      )}
+
+      {/* GREEN ACCESSIBILITY ANALYSIS */}
+
+      {accessibilityLoading && (
+        <section className="analysis-panel">
+          <h2>Green-space accessibility</h2>
+
+          <p>
+            Analysing nearby green spaces and calculating accessibility...
+          </p>
+        </section>
+      )}
+
+      {accessibilityError && (
+        <section className="analysis-panel">
+          <h2>Green-space accessibility</h2>
+
+          <div className="notice error-message" role="alert">
+            {accessibilityError}
+          </div>
+        </section>
+      )}
+
+      {accessibility && accessibilityStats && (
+        <>
+          <section className="section-heading">
+            <div>
+              <div className="eyebrow">URBAN GREEN INFRASTRUCTURE</div>
+
+              <h2>Green-space accessibility</h2>
+
+              <p>
+                Understand how accessible green spaces are across{" "}
+                {accessibility.city}.
+              </p>
+            </div>
+
+            <span className="pending-badge">
+              3 km accessibility analysis
+            </span>
+          </section>
+
+          {/* ACCESSIBILITY SUMMARY CARDS */}
+
+          <section
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+              gap: "16px",
+              marginBottom: "24px",
+            }}
+          >
+            <div className="analysis-panel">
+              <div className="eyebrow">TOTAL LOCATIONS</div>
+
+              <h2>
+                {accessibilityStats.total_locations?.toLocaleString("en-IN")}
+              </h2>
+
+              <p>Locations analysed</p>
+            </div>
+
+            <div className="analysis-panel">
+              <div className="eyebrow">GREEN SPACES</div>
+
+              <h2>
+                {accessibilityStats.total_green_spaces?.toLocaleString("en-IN")}
+              </h2>
+
+              <p>Identified green spaces</p>
+            </div>
+
+            <div className="analysis-panel">
+              <div className="eyebrow">HIGH ACCESSIBILITY</div>
+
+              <h2>
+                {accessibilityStats.high_accessibility?.percentage}%
+              </h2>
+
+              <p>Locations with high accessibility</p>
+            </div>
+          </section>
+
+          {/* ACCESSIBILITY DISTRIBUTION */}
+
+          <section className="analysis-panel">
+            <div className="eyebrow">ACCESSIBILITY DISTRIBUTION</div>
+
+            <h2>How accessible are green spaces?</h2>
+
+            <p>
+              Distribution of analysed locations by green-space
+              accessibility level.
+            </p>
+
+            <div style={{ marginTop: "28px" }}>
+              {accessibilityClasses.map((item) => (
+                <div key={item.label} style={{ marginBottom: "26px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <strong>{item.label}</strong>
+
+                    <strong>
+                      {item.data?.percentage}%
+                    </strong>
+                  </div>
+
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "12px",
+                      background: "#edf1eb",
+                      borderRadius: "20px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${item.data?.percentage || 0}%`,
+                        height: "100%",
+                        background: item.color,
+                        borderRadius: "20px",
+                        transition: "width 0.5s ease",
+                      }}
+                    />
+                  </div>
+
+                  <p
+                    style={{
+                      marginTop: "8px",
+                      fontSize: "13px",
+                      color: "#718078",
+                    }}
+                  >
+                    {item.data?.count?.toLocaleString("en-IN")} locations
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* PLANNING OBSERVATIONS */}
+
+          <section className="analysis-panel">
+            <div className="eyebrow">PLANNING OBSERVATIONS</div>
+
+            <h2>What do these results suggest?</h2>
+
+            <p>
+              These statistics provide an initial indication of
+              differences in green-space accessibility across the
+              analysed area.
+            </p>
+
+            {accessibilityStats.low_accessibility?.percentage > 0 && (
+              <div style={{ marginTop: "20px" }}>
+                <h3>Areas requiring attention</h3>
+
+                <p>
+                  {accessibilityStats.low_accessibility.percentage}% of
+                  analysed locations fall into the low-accessibility
+                  category. These areas may deserve further investigation
+                  when planning new parks and green infrastructure.
+                </p>
+              </div>
+            )}
+
+            <p
+              style={{
+                marginTop: "20px",
+                fontSize: "13px",
+                color: "#718078",
+              }}
+            >
+              These are preliminary accessibility statistics, not a
+              direct measurement of walking routes or individual
+              residents' access to parks.
             </p>
           </section>
         </>

@@ -3,17 +3,53 @@ from pathlib import Path
 import httpx
 import numpy as np
 import rasterio
-
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from backend.geospatial.accessibility import analyse_green_accessibility
 
 from backend.geospatial.satellite_catalog import search_sentinel2
-from backend.geospatial.location_pipeline import analyse_location
+from backend.geospatial.location_pipeline import (
+    analyse_location,
+    compare_historical_landcover,
+    safe_location_name,
+)
+from backend.geospatial.landsat_thermal import analyse_urban_heat
+from backend.geospatial.flood_susceptibility import (
+    generate_flood_susceptibility
+)
 
 from fastapi.responses import FileResponse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+FLOOD_LANDCOVER_FILE = (
+    PROJECT_ROOT
+    / "data"
+    / "satellite"
+    / "processed"
+    / "locations"
+    / "Yelahanka"
+    / "ccb2ddb0-5faa-4fae-8091-26738dbda2ac"
+    / "landcover_prediction.tif"
+)
 
+FLOOD_DEM_FILE = (
+    PROJECT_ROOT
+    / "data"
+    / "satellite"
+    / "raw"
+    / "dem"
+    / "yelahanka_dem.tif"
+)
+
+FLOOD_OUTPUT_DIR = (
+    PROJECT_ROOT
+    / "data"
+    / "satellite"
+    / "processed"
+    / "flood_susceptibility"
+    / "Yelahanka"
+)
 PREDICTION_FILE = (
     PROJECT_ROOT
     / "data"
@@ -55,6 +91,19 @@ app = FastAPI(
     version="0.3.0",
 )
 
+URBAN_HEAT_DIR = (
+    PROJECT_ROOT
+    / "data"
+    / "satellite"
+    / "processed"
+    / "urban_heat"
+)
+
+app.mount(
+    "/static/urban_heat",
+    StaticFiles(directory=str(URBAN_HEAT_DIR)),
+    name="urban_heat"
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,6 +116,53 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/api/v1/urban-heat")
+def get_urban_heat(
+    city_name: str = Query(...),
+    latitude: float = Query(...),
+    longitude: float = Query(...),
+    start_date: str = Query("2025-01-01"),
+    end_date: str = Query("2025-03-31"),
+    max_cloud_cover: int = Query(30)
+):
+    try:
+        result = analyse_urban_heat(
+            city_name=city_name,
+            latitude=latitude,
+            longitude=longitude,
+            start_date=start_date,
+            end_date=end_date,
+            max_cloud_cover=max_cloud_cover
+        )
+
+        temperature_map_path = Path(
+          result["temperature_map"]
+        ).resolve()
+
+        urban_heat_dir = URBAN_HEAT_DIR.resolve()
+
+        map_relative_path = temperature_map_path.relative_to(
+          urban_heat_dir
+        )
+
+        result["temperature_map_url"] = (
+            "/static/urban_heat/"
+            + map_relative_path.as_posix()
+        )
+
+        return result
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 @app.get("/")
 def home():
@@ -455,3 +551,173 @@ async def geocode_city(
         "longitude": float(result["lon"]),
         "source": "OpenStreetMap Nominatim",
     }
+
+@app.post("/api/v1/locations/change-detection")
+async def historical_change_detection_endpoint(
+    location: str = Query(..., min_length=2, max_length=80),
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+
+    older_start_date: str = Query("2023-01-01"),
+    older_end_date: str = Query("2023-03-31"),
+
+    newer_start_date: str = Query("2026-01-01"),
+    newer_end_date: str = Query("2026-03-31"),
+
+    radius_km: float = Query(2.0, gt=0, le=10),
+    max_cloud_cover: float = Query(20.0, ge=0, le=100),
+):
+    try:
+        return await compare_historical_landcover(
+            location=location,
+            latitude=latitude,
+            longitude=longitude,
+            older_start_date=older_start_date,
+            older_end_date=older_end_date,
+            newer_start_date=newer_start_date,
+            newer_end_date=newer_end_date,
+            radius_km=radius_km,
+            max_cloud_cover=max_cloud_cover,
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        ) from error
+
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error
+
+@app.get("/api/v1/locations/change-detection/maps/{map_type}")
+def get_change_detection_map(
+    map_type: str,
+    location: str = Query(...),
+):
+    map_files = {
+        "older_landcover": "older_landcover.png",
+        "newer_landcover": "newer_landcover.png",
+        "transition": "landcover_transition.png",
+    }
+
+    if map_type not in map_files:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid map type.",
+        )
+
+    location_folder = safe_location_name(location)
+
+    map_path = (
+        PROJECT_ROOT
+        / "data"
+        / "satellite"
+        / "processed"
+        / "locations"
+        / location_folder
+        / "change_detection"
+        / map_files[map_type]
+    )
+
+    if not map_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Map not found. Run historical comparison first.",
+        )
+
+    return FileResponse(
+        map_path,
+        media_type="image/png",
+    )
+
+@app.get("/api/v1/green-accessibility")
+def get_green_accessibility(
+    city_name: str = Query(...),
+    latitude: float = Query(...),
+    longitude: float = Query(...),
+    distance: int = Query(3000)
+):
+    try:
+        result = analyse_green_accessibility(
+            latitude=latitude,
+            longitude=longitude,
+            distance=distance
+        )
+
+        return {
+            "city": city_name,
+            "statistics": result["statistics"],
+            "message": "Green-space accessibility analysis completed successfully."
+        }
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+@app.get("/api/v1/flood-susceptibility")
+def get_flood_susceptibility():
+
+    if not FLOOD_LANDCOVER_FILE.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Yelahanka land-cover raster not found."
+        )
+
+    if not FLOOD_DEM_FILE.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Yelahanka DEM file not found."
+        )
+
+    try:
+        result = generate_flood_susceptibility(
+            landcover_path=FLOOD_LANDCOVER_FILE,
+            dem_path=FLOOD_DEM_FILE,
+            output_dir=FLOOD_OUTPUT_DIR
+        )
+
+        return {
+            "study_area": "Yelahanka, Bengaluru",
+            "status": "preliminary",
+            "independently_validated": False,
+            "total_land_pixels": result["total_pixels"],
+            "average_susceptibility": result[
+                "average_susceptibility"
+            ],
+            "zones": result["zones"],
+            "map_url": "/api/v1/flood-susceptibility/map"
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+
+@app.get("/api/v1/flood-susceptibility/map")
+def get_flood_susceptibility_map():
+
+    map_path = FLOOD_OUTPUT_DIR / "flood_susceptibility.png"
+
+    if not map_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Flood susceptibility map not found. Run the analysis first."
+        )
+
+    return FileResponse(
+        map_path,
+        media_type="image/png"
+    )
